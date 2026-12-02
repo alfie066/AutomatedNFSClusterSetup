@@ -25,3 +25,19 @@
     append: true
   loop: "{{ nfs_shared_users | default([]) }}"
   tags: [nfs_access]
+
+- name: Create NFS client mount points
+  ansible.builtin.file:
+    path: "{{ item.client_mount }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ nfs_shares }}"
+
+- name: Mount NFS shares persistently
+  ansible.posix.mount:
+    src: "{{ nfs_server }}:/{{ item.name }}"
+    path: "{{ item.client_mount }}"
+    fstype: nfs4
+    opts: defaults,_netdev
+    state: mounted
+  loop: "{{ nfs_shares }}"
