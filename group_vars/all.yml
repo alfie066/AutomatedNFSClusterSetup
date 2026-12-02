@@ -1,6 +1,8 @@
 ---
-nfs_shared_users:
-  - root
+hpc_users:
+  - name: alfie
+    uid: 1000
+    gid: 1000
 
 nfs_shares:
   - name: shared

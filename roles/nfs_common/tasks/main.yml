@@ -10,18 +10,36 @@
     gid: "{{ nfs_shared_gid }}"
     state: present
 
-- name: Verify configured NFS users already exist
-  ansible.builtin.getent:
-    database: passwd
-    key: "{{ item }}"
-    fail_key: true
-  loop: "{{ nfs_shared_users | default([]) }}"
-  tags: [nfs_access]
 
-- name: Grant configured users access to the NFS share
+- name: Create consistent primary group for each HPC user
+  ansible.builtin.group:
+    name: "{{ item.name }}"
+    gid: "{{ item.gid }}"
+    state: present
+  loop: "{{ hpc_users | default([]) }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+
+- name: Create consistent HPC users
   ansible.builtin.user:
-    name: "{{ item }}"
+    name: "{{ item.name }}"
+    uid: "{{ item.uid }}"
+    group: "{{ item.name }}"
+    create_home: true
+    shell: /bin/bash
+    state: present
+  loop: "{{ hpc_users | default([]) }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+
+- name: Grant HPC users access to the NFS share
+  ansible.builtin.user:
+    name: "{{ item.name }}"
     groups: "{{ nfs_shared_group }}"
     append: true
-  loop: "{{ nfs_shared_users | default([]) }}"
+  loop: "{{ hpc_users | default([]) }}"
+  loop_control:
+    label: "{{ item.name }}"
   tags: [nfs_access]
